@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pico W Motorfiets Controller</title>
+    <!-- Tailwind CSS laden voor moderne styling -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        /* Aangepaste styling voor de Pico Controller */
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f7fafc;
+        }
+        .btn-action {
+            /* Basis styling voor knoppen */
+            transition: all 0.2s;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -2px rgba(0, 0, 0, 0.1);
+        }
+        .btn-action:hover {
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -4px rgba(0, 0, 0, 0.1);
+            transform: translateY(-1px);
+        }
+        .btn-action:active {
+            transform: translateY(1px);
+            box-shadow: none;
+        }
+        /* Specifieke knopkleuren */
+        .btn-red { @apply bg-red-600 hover:bg-red-700 text-white; }
+        .btn-green { @apply bg-green-600 hover:bg-green-700 text-white; }
+        .btn-blue { @apply bg-blue-600 hover:bg-blue-700 text-white; }
+        .btn-orange { @apply bg-orange-500 hover:bg-orange-600 text-white; }
+        .btn-yellow { @apply bg-yellow-500 hover:bg-yellow-600 text-gray-900; }
+
+        /* Iconen (gebruik Lucide voor het web) */
+        .icon {
+            width: 24px;
+            height: 24px;
+            margin-right: 8px;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex items-center justify-center p-4">
+
+    <div class="w-full max-w-md bg-white rounded-xl shadow-2xl p-6 md:p-8">
+        <h1 class="text-3xl font-extrabold text-gray-900 mb-2 text-center">Motorfiets Bediening</h1>
+        <p id="status-text" class="text-sm text-center font-medium mb-6 transition duration-300">Druk op "Verbinden" om te beginnen.</p>
+
+        <!-- Statusindicator -->
+        <div class="flex items-center justify-center mb-8 p-3 rounded-lg border-2" id="connection-indicator-container">
+            <span id="connection-dot" class="inline-block w-4 h-4 rounded-full mr-3 bg-gray-400 transition-colors duration-500"></span>
+            <span id="connection-status" class="text-lg font-semibold text-gray-700">Niet Verbonden</span>
+        </div>
+
+        <!-- Verbindingsknop -->
+        <button id="connect-button" class="w-full btn-action bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-3 px-4 rounded-xl mb-6 flex items-center justify-center">
+            <svg class="icon" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 7l-5 5 5 5"/></svg>
+            Verbinden met Pico W
+        </button>
+
+        <!-- Actieknoppen Grid -->
+        <div class="grid grid-cols-2 gap-4">
+
+            <!-- 1. Contact Aan -->
+            <button id="btn-contact-aan" data-command="CONTACT_AAN" class="btn-action btn-green py-5 px-4 rounded-xl flex flex-col items-center justify-center text-center disabled:opacity-50" disabled>
+                <svg class="icon mb-1" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v2"/><path d="M15 6.5l-.5.5"/><path d="M19 9l-1 1"/><path d="M22 12h-2"/><path d="M19 15l-1 1"/><path d="M15 17.5l-.5.5"/><path d="M12 20v2"/><path d="M9 17.5l.5.5"/><path d="M6 15l1 1"/><path d="M4 12H2"/><path d="M6 9l1 1"/><path d="M9 6.5l.5.5"/></svg>
+                Contact Aan
+            </button>
+
+            <!-- 2. Start Motor -->
+            <button id="btn-start" data-command="START" class="btn-action btn-red py-5 px-4 rounded-xl flex flex-col items-center justify-center text-center disabled:opacity-50" disabled>
+                <svg class="icon mb-1" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="4"/><path d="M19.5 5.5l-2.5 2.5"/></svg>
+                Start Motor
+            </button>
+            
+            <!-- 3. Licht Test -->
+            <button id="btn-licht-test" data-command="LICHT_TEST" class="btn-action btn-yellow py-5 px-4 rounded-xl flex flex-col items-center justify-center text-center disabled:opacity-50" disabled>
+                <svg class="icon mb-1" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 14l-6 6"/><path d="M9 4l-6 6"/><path d="M17.5 17.5l-11-11"/><path d="M18 6L6 18"/></svg>
+                Licht Test
+            </button>
+
+            <!-- 4. Geluid (Claxon) -->
+            <button id="btn-geluid-claxon" data-command="GELUID_CLAXON" class="btn-action btn-blue py-5 px-4 rounded-xl flex flex-col items-center justify-center text-center disabled:opacity-50" disabled>
+                <svg class="icon mb-1" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20c-4.42 0-8-3.58-8-8s3.58-8 8-8 8 3.58 8 8-3.58 8-8 8z"/><path d="M10 12l2 2 2-2"/></svg>
+                Claxon
+            </button>
+
+            <!-- 5. Zadel Open -->
+            <button id="btn-zadel-open" data-command="ZADEL_OPEN" class="btn-action btn-orange py-5 px-4 rounded-xl flex flex-col items-center justify-center text-center disabled:opacity-50" disabled>
+                <svg class="icon mb-1" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 15s1.5 0 2.5 1.5M10 15s1.5 0 2.5 1.5M17 15s1.5 0 2.5 1.5"/><rect x="3" y="10" width="18" height="5" rx="1"/></svg>
+                Zadel Open
+            </button>
+
+        </div>
+
+        <!-- Melding Box voor feedback (gebruikt in plaats van alert) -->
+        <div id="message-box" class="mt-6 p-3 rounded-lg text-sm text-center hidden"></div>
+
+    </div>
+
+    <script>
+        // UUID's moeten overeenkomen met het MicroPython-script
+        const BIKE_SERVICE_UUID = '5b8b0001-628d-4c18-93c0-53d6809a7220';
+        const COMMAND_CHAR_UUID = '5b8b0002-628d-4c18-93c0-53d6809a7220';
+        const DEVICE_NAME = "PicoBikeController";
+
+        let picoDevice = null;
+        let commandCharacteristic = null;
+
+        const connectButton = document.getElementById('connect-button');
+        const statusText = document.getElementById('status-text');
+        const connectionDot = document.getElementById('connection-dot');
+        const connectionStatus = document.getElementById('connection-status');
+        const actionButtons = document.querySelectorAll('.grid button');
+        const messageBox = document.getElementById('message-box');
+
+        // --- UI Hulpfuncties ---
+        function updateStatus(text, type = 'info') {
+            statusText.textContent = text;
+            messageBox.textContent = '';
+            messageBox.classList.add('hidden');
+
+            if (type === 'error') {
+                showMessage("Fout: " + text, 'bg-red-100 text-red-700');
+            } else if (type === 'success') {
+                 showMessage(text, 'bg-green-100 text-green-700');
+            }
+        }
+
+        function showMessage(text, classes) {
+            messageBox.className = `mt-6 p-3 rounded-lg text-sm text-center ${classes}`;
+            messageBox.textContent = text;
+            messageBox.classList.remove('hidden');
+        }
+
+        function setConnected(isConnected) {
+            if (isConnected) {
+                connectionDot.classList.remove('bg-gray-400', 'bg-red-500');
+                connectionDot.classList.add('bg-green-500');
+                connectionStatus.textContent = 'Verbonden';
+                actionButtons.forEach(btn => btn.disabled = false);
+                connectButton.disabled = true;
+                connectButton.textContent = 'Verbonden';
+                connectButton.classList.remove('bg-indigo-600', 'hover:bg-indigo-700');
+                connectButton.classList.add('bg-green-500');
+                updateStatus("Klaar om commando's te versturen.", 'success');
+            } else {
+                connectionDot.classList.remove('bg-green-500', 'bg-red-500');
+                connectionDot.classList.add('bg-gray-400');
+                connectionStatus.textContent = 'Niet Verbonden';
+                actionButtons.forEach(btn => btn.disabled = true);
+                connectButton.disabled = false;
+                connectButton.textContent = 'Verbinden met Pico W';
+                connectButton.classList.remove('bg-green-500');
+                connectButton.classList.add('bg-indigo-600', 'hover:bg-indigo-700');
+                updateStatus("Verbinding verbroken of niet gestart.");
+            }
+        }
+
+        // --- BLE Logica ---
+
+        /**
+         * Schrijft een commando naar de BLE Karakteristiek
+         * @param {string} command De actie string (bijv. "START")
+         */
+        async function sendCommand(command) {
+            if (!commandCharacteristic) {
+                updateStatus("Geen BLE-karakteristiek beschikbaar. Maak eerst verbinding.", 'error');
+                return;
+            }
+
+            try {
+                // Converteer de string naar een DataView
+                const encoder = new TextEncoder();
+                const data = encoder.encode(command);
+
+                // Schrijf de waarde naar de karakteristiek
+                await commandCharacteristic.writeValue(data);
+                showMessage(`Commando verstuurd: ${command}`, 'bg-blue-100 text-blue-700');
+                console.log(`Commando verstuurd: ${command}`);
+
+            } catch (error) {
+                console.error('Fout bij het versturen van commando:', error);
+                updateStatus(`Fout bij het versturen van commando: ${error.message}`, 'error');
+                // Optioneel: verbinding verbreken bij schrijffout
+                // setConnected(false); 
+            }
+        }
+
+        /**
+         * Zoekt en verbindt met het Pico W-apparaat
+         */
+        async function connectPicoW() {
+            // Controleer of Web Bluetooth ondersteund wordt
+            if (!navigator.bluetooth) {
+                updateStatus("Web Bluetooth wordt niet ondersteund in deze browser of omgeving. Gebruik Chrome/Edge over HTTPS.", 'error');
+                return;
+            }
+
+            updateStatus("Zoeken naar apparaten...");
+            setConnected(false);
+            connectButton.disabled = true;
+
+            try {
+                // Vraag de gebruiker om een apparaat te selecteren met de juiste service
+                picoDevice = await navigator.bluetooth.requestDevice({
+                    filters: [{ name: DEVICE_NAME }, { services: [BIKE_SERVICE_UUID] }],
+                    optionalServices: [BIKE_SERVICE_UUID]
+                });
+                
+                updateStatus(`Verbinden met ${picoDevice.name}...`);
+                
+                // Luister naar verbreking
+                picoDevice.addEventListener('gattserverdisconnected', onDisconnected);
+
+                // Maak verbinding met de GATT-server
+                const server = await picoDevice.gatt.connect();
+                
+                updateStatus("Service ontdekken...");
+                const service = await server.getPrimaryService(BIKE_SERVICE_UUID);
+
+                updateStatus("Karakteristiek ontdekken...");
+                commandCharacteristic = await service.getCharacteristic(COMMAND_CHAR_UUID);
+                
+                // Nu zijn we verbonden en klaar om commando's te versturen
+                setConnected(true);
+
+            } catch (error) {
+                // BELANGRIJK: In deze omgeving zal dit een SecurityError zijn
+                console.error('BLE Verbindingsfout:', error);
+                let errorMessage = error.message;
+
+                if (error.name === 'SecurityError') {
+                    errorMessage = "Fout: Web Bluetooth vereist een beveiligde verbinding (HTTPS). Dit platform gebruikt HTTP, waardoor verbinding niet mogelijk is.";
+                } else if (error.name === 'NotFoundError') {
+                    errorMessage = "Geen apparaat gevonden of selectie geannuleerd.";
+                }
+
+                updateStatus(errorMessage, 'error');
+                setConnected(false);
+            } finally {
+                connectButton.disabled = false;
+            }
+        }
+
+        /**
+         * Afhandelingsfunctie voor verbreking
+         */
+        function onDisconnected(event) {
+            console.log('BLE Apparaat verbroken.', event.target.name);
+            updateStatus(`Verbinding met ${event.target.name} verbroken.`, 'error');
+            setConnected(false);
+            picoDevice = null;
+            commandCharacteristic = null;
+        }
+
+        // --- Event Listeners ---
+
+        // Verbinding knop
+        connectButton.addEventListener('click', connectPicoW);
+
+        // Knoppen voor commando's
+        actionButtons.forEach(button => {
+            button.addEventListener('click', () => {
+                const command = button.dataset.command;
+                if (command) {
+                    sendCommand(command);
+                }
+            });
+        });
+        
+        // Initialisatie status
+        setConnected(false);
+
+    </script>
+</body>
+</html>
